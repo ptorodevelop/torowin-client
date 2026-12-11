@@ -203,7 +203,24 @@ toggleTicket(ticket: any) {
   const wompiWidget = orderRes.data.wompi_widget;
   const orderId = orderRes.data.id || orderRes.data.order_id || orderRes.data.wompi_widget?.reference;
 
+  if (!orderRes.status) {
+    alert(orderRes.message || 'No se pudo crear la orden.');
+    this.isProcessing = false;
+    this.loadTickets();
+    return;
+  }
+
   this.isModalOpen = false;
+
+  // Pago manual: el comprador transfiere y sube el comprobante en /pago/{referencia}.
+  if (orderRes.data.payment_provider === 'manual' && orderRes.data.payment_reference) {
+    this.selectedTickets.clear();
+    this.selectedTicketsCount.set(0);
+    this.form.reset();
+    this.isProcessing = false;
+    this.router.navigate(['/pago', orderRes.data.payment_reference]);
+    return;
+  }
 
   if (wompiWidget) {
     

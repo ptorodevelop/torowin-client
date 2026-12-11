@@ -1,0 +1,161 @@
+<div class="min-h-screen bg-slate-50 py-10 px-4 font-sans">
+  <div class="max-w-xl mx-auto space-y-6">
+
+    <a routerLink="/" class="inline-block text-xl font-black tracking-tight text-slate-900">
+      Sobre de Fortuna <span class="text-blue-600">Digital</span>
+    </a>
+
+    @if (loading()) {
+      <div class="bg-white rounded-[2rem] shadow-xl p-10 text-center text-slate-500">Cargando tu orden…</div>
+    } @else if (notFound() || !payment()) {
+      <div class="bg-white rounded-[2rem] shadow-xl p-10 text-center space-y-4">
+        <p class="text-lg font-black text-slate-800">No encontramos esta orden.</p>
+        <a routerLink="/" class="inline-block bg-blue-600 text-white font-black px-6 py-3 rounded-2xl">Volver al inicio</a>
+      </div>
+    } @else {
+      @let p = payment()!;
+
+      <!-- Resumen -->
+      <div class="bg-white rounded-[2rem] shadow-xl p-6 md:p-8 space-y-4 border border-slate-100">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-400">{{ p.envelope_name }} · {{ p.tickets.length }} sobres</p>
+            <p class="text-sm text-slate-500">{{ p.raffle_name }}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] font-black uppercase tracking-widest text-slate-400">Total a pagar</p>
+            <p class="text-3xl font-black text-slate-900">$ {{ money(p.amount) }}</p>
+            @if (p.discount_percent > 0) {
+              <p class="text-xs font-bold text-emerald-600">Incluye {{ p.discount_percent | number:'1.0-0' }}% de descuento</p>
+            }
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          @for (t of p.tickets; track t) {
+            <span class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-black font-mono text-slate-700">{{ t }}</span>
+          }
+        </div>
+      </div>
+
+      @switch (p.status) {
+        @case ('pending') {
+          @if (expired()) {
+            <div class="bg-white rounded-[2rem] shadow-xl p-8 text-center space-y-4 border-t-8 border-red-500">
+              <i class="fas fa-hourglass-end text-4xl text-red-500"></i>
+              <p class="text-xl font-black text-slate-900">Tu reserva venció</p>
+              <p class="text-slate-500">Los números volvieron a quedar disponibles. Si ya transferiste, responde el correo de tu compra con el comprobante.</p>
+              <a routerLink="/" class="inline-block bg-blue-600 text-white font-black px-6 py-3 rounded-2xl">Elegir de nuevo</a>
+            </div>
+          } @else {
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 flex items-center justify-between">
+              <p class="text-sm font-bold text-amber-800">Tus números están apartados por</p>
+              <p class="text-2xl font-black font-mono text-amber-700">{{ countdown() }}</p>
+            </div>
+
+            <!-- Paso 1 -->
+            <div class="bg-white rounded-[2rem] shadow-xl p-6 md:p-8 space-y-5 border border-slate-100">
+              <p class="text-lg font-black text-slate-900"><span class="text-blue-600">1.</span> Transfiere exactamente $ {{ money(p.amount) }}</p>
+
+              @if (p.methods.length === 0) {
+                <p class="text-sm text-red-600">Aún no hay medios de pago disponibles. Escríbenos para completar tu compra.</p>
+              }
+              <div class="space-y-3">
+                @for (m of p.methods; track m.name) {
+                  <label class="block rounded-2xl border-2 p-4 cursor-pointer transition-all"
+                    [class]="selectedMethod() === m.name ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:border-slate-300'">
+                    <input type="radio" name="method" class="hidden" [checked]="selectedMethod() === m.name" (change)="selectedMethod.set(m.name)" />
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <p class="font-black text-slate-900">{{ m.name }}</p>
+                        <p class="text-xs text-slate-500">{{ m.account_type }}@if (m.holder) { · {{ m.holder }} }</p>
+                      </div>
+                      <button type="button" (click)="$event.preventDefault(); copy(m.account_number, m.name)"
+                        class="flex items-center gap-2 bg-slate-900 text-white text-sm font-black font-mono px-3 py-2 rounded-xl">
+                        {{ m.account_number }}
+                        <i class="fas" [class]="copied() === m.name ? 'fa-check text-emerald-400' : 'fa-copy'"></i>
+                      </button>
+                    </div>
+                  </label>
+                }
+              </div>
+
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Escribe este código en la descripción o mensaje de la transferencia:</p>
+                  <p class="text-2xl font-black font-mono text-slate-900">{{ p.code }}</p>
+                </div>
+                <button type="button" (click)="copy(p.code, 'code')" class="text-slate-500 hover:text-slate-900 text-xl" title="Copiar">
+                  <i class="fas" [class]="copied() === 'code' ? 'fa-check text-emerald-500' : 'fa-copy'"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Paso 2 -->
+            <div class="bg-white rounded-[2rem] shadow-xl p-6 md:p-8 space-y-5 border border-slate-100">
+              <p class="text-lg font-black text-slate-900"><span class="text-blue-600">2.</span> Sube la foto o captura del comprobante</p>
+
+              <label class="block rounded-2xl border-2 border-dashed border-slate-300 hover:border-blue-500 p-6 text-center cursor-pointer transition-all">
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onFile($event)" />
+                @if (preview()) {
+                  <img [src]="preview()" alt="Vista previa del comprobante" class="max-h-72 mx-auto rounded-xl shadow" />
+                  <p class="mt-3 text-xs font-bold text-blue-600">Toca para cambiar la imagen</p>
+                } @else {
+                  <i class="fas fa-camera text-3xl text-slate-400"></i>
+                  <p class="mt-2 font-bold text-slate-700">Toca para elegir la imagen</p>
+                  <p class="text-xs text-slate-400">JPG, PNG o WEBP · máximo 5 MB</p>
+                }
+              </label>
+
+              @if (uploadError()) {
+                <p class="text-sm font-bold text-red-600"><i class="fas fa-triangle-exclamation mr-1"></i>{{ uploadError() }}</p>
+              }
+
+              <button type="button" (click)="submit()" [disabled]="!file() || uploading()"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl disabled:opacity-40 disabled:cursor-not-allowed">
+                {{ uploading() ? 'Enviando…' : 'ENVIAR COMPROBANTE' }}
+              </button>
+              <p class="text-xs text-slate-400 text-center">Verificamos cada pago en tu banco antes de confirmar tus sobres.</p>
+            </div>
+          }
+        }
+
+        @case ('in_review') {
+          <div class="bg-white rounded-[2rem] shadow-xl p-8 text-center space-y-4 border-t-8 border-amber-400">
+            <i class="fas fa-magnifying-glass-dollar text-4xl text-amber-500"></i>
+            <p class="text-xl font-black text-slate-900">Estamos verificando tu pago</p>
+            <p class="text-slate-500">Recibimos tu comprobante. Tus números quedan apartados mientras lo revisamos (máximo {{ p.review_hours }} horas). Te avisaremos por correo.</p>
+            <p class="text-xs text-slate-400">Orden {{ p.code }} · puedes guardar esta página para consultar el estado.</p>
+          </div>
+        }
+
+        @case ('paid') {
+          <div class="bg-white rounded-[2rem] shadow-xl p-8 text-center space-y-4 border-t-8 border-emerald-500">
+            <i class="fas fa-circle-check text-5xl text-emerald-500"></i>
+            <p class="text-xl font-black text-slate-900">¡Pago confirmado!</p>
+            <p class="text-slate-500">Tus números ya están a tu nombre. Te enviamos el comprobante de compra por correo. ¡Mucha suerte!</p>
+            <a routerLink="/" class="inline-block bg-blue-600 text-white font-black px-6 py-3 rounded-2xl">Volver al inicio</a>
+          </div>
+        }
+
+        @case ('rejected') {
+          <div class="bg-white rounded-[2rem] shadow-xl p-8 text-center space-y-4 border-t-8 border-red-500">
+            <i class="fas fa-circle-xmark text-5xl text-red-500"></i>
+            <p class="text-xl font-black text-slate-900">No pudimos confirmar tu pago</p>
+            @if (p.rejection_reason) {
+              <p class="text-slate-700"><strong>Motivo:</strong> {{ p.rejection_reason }}</p>
+            }
+            <p class="text-slate-500">Los números quedaron libres. Si crees que es un error, responde el correo que te enviamos con tu comprobante.</p>
+            <a routerLink="/" class="inline-block bg-blue-600 text-white font-black px-6 py-3 rounded-2xl">Volver al inicio</a>
+          </div>
+        }
+
+        @default {
+          <div class="bg-white rounded-[2rem] shadow-xl p-8 text-center space-y-4">
+            <p class="text-xl font-black text-slate-900">Esta orden ya no está activa</p>
+            <a routerLink="/" class="inline-block bg-blue-600 text-white font-black px-6 py-3 rounded-2xl">Volver al inicio</a>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>
