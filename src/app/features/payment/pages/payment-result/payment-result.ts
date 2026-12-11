@@ -57,7 +57,7 @@ export class PaymentResultComponent implements OnInit {
 
   statusDescription = computed(() => {
     switch (this.status()) {
-      case 'approved': return 'Tu participación ha sido confirmada. ¡Mucha suerte en el sorteo!';
+      case 'approved': return 'Tu compra ha sido confirmada. ¡Que la fortuna te acompañe!';
       case 'failed': return 'Tu banco rechazó la operación. No se realizó ningún cargo.';
       case 'pending': return 'Estamos confirmando tu pago con el banco.';
       default: return 'Estamos consultando el estado de tu pago.';

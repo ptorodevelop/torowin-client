@@ -102,7 +102,7 @@ export class RandomGeneratorComponent implements OnInit, OnChanges {
       next: res => {
 
       if (!res.status) {
-        alert(res.message || 'No se pudieron generar los números. La rifa podría estar cerrada.');
+        alert(res.message || 'No se pudieron generar los números. El sobre podría estar cerrado.');
         this.slots.set(this.slots().map(s => s.locked ? s : this.createSlot(s.id)));
         return;
       }
