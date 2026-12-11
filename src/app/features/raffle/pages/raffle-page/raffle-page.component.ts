@@ -29,6 +29,8 @@ export class RafflePageComponent implements OnInit {
   tickets = signal<any[]>([]);
   searchTerm = signal('');
   allTickets = signal<any[]>([]);
+  /** Número más alto de la rifa (999 en una rifa 000–999): define los dígitos del modo automático. */
+  maxTicketNumber = computed(() => this.allTickets().reduce((max, t) => Math.max(max, Number(t.number)), 0));
   filterStatus = signal<'all' | 'available' | 'occupied'>('all');
   notification = signal<string | null>(null);
   mode = signal<'manual' | 'random'>('manual');
@@ -103,12 +105,11 @@ setRandomMode() {
 
   ngOnInit(): void {
   this.route.paramMap.subscribe(params => {
-    const id = params.get('id');
-    if (id) {
-      this.selectedEnvelopeId.set(Number(id));
-      this.raffleId = +id;
+    // El parámetro es el slug del sobre (/sobre/oro); también se aceptan los enlaces viejos por ID (/sobre/1).
+    const envelopeParam = params.get('id');
+    if (envelopeParam) {
       this.loadTickets();
-      this.loadEnvelope(Number(id));
+      this.loadEnvelope(envelopeParam);
     }
   });
 }
@@ -152,7 +153,9 @@ toggleTicket(ticket: any) {
 }
 
   get totalPrice(): number {
-    return this.selectedTickets.size * this.ticketPrice;
+    // Mismo cálculo que el backend: precio c/u del sobre (con descuento) × cantidad, redondeado al peso.
+    const unitPrice = Number(this.selectedEnvelope()?.price ?? this.ticketPrice);
+    return Math.round(this.selectedTickets.size * unitPrice);
   }
 
   openModal() {
@@ -206,8 +209,13 @@ toggleTicket(ticket: any) {
     
     // Configurar redirectUrl para pagos asíncronos (Transferencia Bancolombia, PSE)
     // Esto asegura que al volver del banco lleguen a la página de resultado.
-    const baseUrl = window.location.origin;
-    wompiWidget.redirectUrl = `${baseUrl}/pago/resultado?ref=${orderId}`;
+    // Wompi rechaza (403) un redirect a localhost/127.0.0.1 y el widget queda cargando sin fin;
+    // en local (sin https) se omite la redirección y el resultado se maneja al cerrar el widget.
+    if (window.location.protocol === 'https:') {
+      wompiWidget.redirectUrl = `${window.location.origin}/pago/resultado?ref=${orderId}`;
+    } else {
+      delete wompiWidget.redirectUrl;
+    }
 
     console.log("Enviando exacto esto a Wompi:", wompiWidget);
     const checkout = new (window as any).WidgetCheckout(wompiWidget);
@@ -426,16 +434,22 @@ handleRandomError(msg: string) {
   }, 4000);
 }
 
-  loadEnvelope(id: number) {
+  loadEnvelope(param: string) {
     this.envelopesService.getEnvelopes().subscribe({
       next: (envelopes) => {
-        const env = envelopes.find(e => Number(e.id) === Number(id));
+        const env = envelopes.find(e => e.slug === param)
+          ?? envelopes.find(e => String(e.id) === param);
         if (env) {
           this.selectedEnvelope.set(env);
+          this.selectedEnvelopeId.set(Number(env.id));
+          // Un enlace viejo por ID se muestra con su dirección por slug
+          if (env.slug && param !== env.slug) {
+            this.router.navigate(['/sobre', env.slug], { replaceUrl: true });
+          }
         } else if (envelopes.length > 0) {
-          // Si el ID no existe, lo enviamos al primer sobre disponible (por defecto)
-          // Usamos replaceUrl para que el ID falso no quede en su historial de navegación
-          this.router.navigate(['/sobre', envelopes[0].id], { replaceUrl: true });
+          // Si el sobre no existe, lo enviamos al primer sobre disponible (por defecto)
+          // Usamos replaceUrl para que la dirección falsa no quede en su historial de navegación
+          this.router.navigate(['/sobre', envelopes[0].slug || envelopes[0].id], { replaceUrl: true });
         } else {
           // Si no hay ningún sobre en todo el sistema, lo enviamos al inicio
           this.router.navigate(['/']);

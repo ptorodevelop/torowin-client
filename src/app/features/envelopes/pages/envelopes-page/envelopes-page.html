@@ -56,6 +56,14 @@
           </div>
         </div>
 
+        <div *ngIf="+(pack.discount_percent ?? 0) > 0"
+          class="inline-flex items-center gap-1.5 bg-emerald-500 rounded-full px-4 py-1.5 mb-4 shadow-lg shadow-black/10">
+          <i class="fa-solid fa-tag text-white text-xs"></i>
+          <span class="text-white text-xs font-black uppercase tracking-wider">
+            {{ +(pack.discount_percent ?? 0) | number:'1.0-0' }}% de descuento
+          </span>
+        </div>
+
         <h3 class="text-white text-4xl font-black mb-4 tracking-tighter">
           {{pack.name}}
         </h3>
@@ -75,11 +83,14 @@
         <div class="flex justify-between items-center">
 
           <div class="flex flex-col">
+            <span *ngIf="+(pack.discount_percent ?? 0) > 0" class="text-white/60 text-sm font-bold line-through mb-1">
+              $ {{ getRegularTotal(pack) | number }}
+            </span>
             <span class="text-white text-3xl font-black leading-none tracking-tight">
               $ {{ getTotalPrice(pack) | number }}
             </span>
             <span class="text-white/70 text-[10px] font-bold uppercase tracking-wider mt-1">
-              ($ {{ pack.price | number }} c/u)
+              ($ {{ pack.price | number:'1.0-0' }} c/u)
             </span>
           </div>
 
