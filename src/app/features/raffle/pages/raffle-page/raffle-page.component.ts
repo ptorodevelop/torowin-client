@@ -2,6 +2,8 @@ import { Component, OnInit, inject, signal, effect, computed } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { RaffleService } from '../../../../core/services/raffle.service';
 import { RaffleHeroComponent } from '../../components/raffle-hero/raffle-hero';
+import { EnvelopesService } from '../../../envelopes/services/envelopes-service';
+import { Envelope } from '../../../envelopes/models/envelope';
 import { RandomGeneratorComponent } from '../../components/random-generator/random-generator';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,11 +20,17 @@ import { ViewChild } from '@angular/core';
 export class RafflePageComponent implements OnInit {
 
   selectedEnvelopeId = signal<number | null>(null);
+  selectedEnvelope = signal<Envelope | null>(null);
+  minTickets = computed(() => this.selectedEnvelope()?.min_tickets ?? 1);
+  selectedTicketsCount = signal(0);
+  isSelectionValid = computed(() => this.selectedTicketsCount() >= this.minTickets());
 
   private readonly realtime = inject(RealtimeService);
   tickets = signal<any[]>([]);
   searchTerm = signal('');
   allTickets = signal<any[]>([]);
+  /** Número más alto de la rifa (999 en una rifa 000–999): define los dígitos del modo automático. */
+  maxTicketNumber = computed(() => this.allTickets().reduce((max, t) => Math.max(max, Number(t.number)), 0));
   filterStatus = signal<'all' | 'available' | 'occupied'>('all');
   notification = signal<string | null>(null);
   mode = signal<'manual' | 'random'>('manual');
@@ -40,11 +48,13 @@ export class RafflePageComponent implements OnInit {
   setManualMode() {
   this.mode.set('manual');
   this.selectedTickets.clear();
+  this.selectedTicketsCount.set(0);
 }
 
 setRandomMode() {
   this.mode.set('random');
   this.selectedTickets.clear();
+  this.selectedTicketsCount.set(0);
 }
 
  form = this.fb.group({
@@ -88,34 +98,19 @@ setRandomMode() {
 
   constructor(
   private readonly raffleService: RaffleService,
+  private readonly envelopesService: EnvelopesService,
   private readonly route: ActivatedRoute,
   private readonly router: Router
 ) {}
 
   ngOnInit(): void {
-  const envelopeId = this.route.snapshot.paramMap.get('id');
-  this.selectedEnvelopeId.set(Number(envelopeId));
-
   this.route.paramMap.subscribe(params => {
-    const id = params.get('id');
-    if (id) {
-      this.raffleId = +id;
+    // El parámetro es el slug del sobre (/sobre/oro); también se aceptan los enlaces viejos por ID (/sobre/1).
+    const envelopeParam = params.get('id');
+    if (envelopeParam) {
       this.loadTickets();
+      this.loadEnvelope(envelopeParam);
     }
-    this.realtime.listenToRaffle(
-      this.raffleId,
-
-      // Cuando reservan
-      (event: any) => {
-        this.handleReserved(event);
-      },
-
-      // Cuando liberan
-      (event: any) => {
-        this.handleReleased(event);
-      }
-
-    );
   });
 }
 
@@ -131,15 +126,25 @@ toggleTicket(ticket: any) {
   } else {
     this.selectedTickets.set(num, ticket);
   }
+  this.selectedTicketsCount.set(this.selectedTickets.size);
 }
 
   loadTickets(): void {
   this.raffleService.getTickets().subscribe({
     next: (res: any) => {
       this.tickets.set(res.data.tickets);
-      this.raffleId = res.data.raffleId;
       this.allTickets.set(res.data.tickets);
-      this.ticketPrice = res.data.ticket_price
+      this.ticketPrice = res.data.ticket_price;
+
+      const incomingRaffleId = res.data.raffleId;
+      if (incomingRaffleId && incomingRaffleId !== this.raffleId) {
+        this.raffleId = incomingRaffleId;
+        this.realtime.listenToRaffle(
+          this.raffleId,
+          (event: any) => this.handleReserved(event),
+          (event: any) => this.handleReleased(event),
+        );
+      }
     },
     error: (err: any) => {
       console.error('Error cargando tickets', err);
@@ -148,7 +153,9 @@ toggleTicket(ticket: any) {
 }
 
   get totalPrice(): number {
-    return this.selectedTickets.size * this.ticketPrice;
+    // Mismo cálculo que el backend: precio c/u del sobre (con descuento) × cantidad, redondeado al peso.
+    const unitPrice = Number(this.selectedEnvelope()?.price ?? this.ticketPrice);
+    return Math.round(this.selectedTickets.size * unitPrice);
   }
 
   openModal() {
@@ -175,11 +182,19 @@ toggleTicket(ticket: any) {
 
     next: (reserveRes: any) => {
       const reservationToken = reserveRes.data.reservation_token;
-      this.raffleService.createOrder({
+      
+      const payload: any = {
         reservation_token: reservationToken,
         envelope_id: this.selectedEnvelopeId(),
         buyer: this.form.value
-      }).subscribe({
+      };
+
+      const partnerCode = localStorage.getItem('partner_code');
+      if (partnerCode) {
+        payload.partner_code = partnerCode;
+      }
+
+      this.raffleService.createOrder(payload).subscribe({
 
         next: (orderRes: any) => {
 
@@ -188,9 +203,37 @@ toggleTicket(ticket: any) {
   const wompiWidget = orderRes.data.wompi_widget;
   const orderId = orderRes.data.id || orderRes.data.order_id || orderRes.data.wompi_widget?.reference;
 
+  if (!orderRes.status) {
+    alert(orderRes.message || 'No se pudo crear la orden.');
+    this.isProcessing = false;
+    this.loadTickets();
+    return;
+  }
+
   this.isModalOpen = false;
 
+  // Pago manual: el comprador transfiere y sube el comprobante en /pago/{referencia}.
+  if (orderRes.data.payment_provider === 'manual' && orderRes.data.payment_reference) {
+    this.selectedTickets.clear();
+    this.selectedTicketsCount.set(0);
+    this.form.reset();
+    this.isProcessing = false;
+    this.router.navigate(['/pago', orderRes.data.payment_reference]);
+    return;
+  }
+
   if (wompiWidget) {
+    
+    // Configurar redirectUrl para pagos asíncronos (Transferencia Bancolombia, PSE)
+    // Esto asegura que al volver del banco lleguen a la página de resultado.
+    // Wompi rechaza (403) un redirect a localhost/127.0.0.1 y el widget queda cargando sin fin;
+    // en local (sin https) se omite la redirección y el resultado se maneja al cerrar el widget.
+    if (window.location.protocol === 'https:') {
+      wompiWidget.redirectUrl = `${window.location.origin}/pago/resultado?ref=${orderId}`;
+    } else {
+      delete wompiWidget.redirectUrl;
+    }
+
     console.log("Enviando exacto esto a Wompi:", wompiWidget);
     const checkout = new (window as any).WidgetCheckout(wompiWidget);
 
@@ -205,6 +248,7 @@ toggleTicket(ticket: any) {
       // El webhook lo confirmará
 
       this.selectedTickets.clear();
+      this.selectedTicketsCount.set(0);
       this.form.reset();
       this.loadTickets();
 
@@ -263,9 +307,15 @@ toggleTicket(ticket: any) {
   }
 
   onSearch(event: Event) {
-  const value = (event.target as HTMLInputElement).value;
-  this.searchTerm.set(value);
-}
+    const input = event.target as HTMLInputElement;
+    const sanitizedValue = input.value.replace(/\D/g, '');
+    
+    if (input.value !== sanitizedValue) {
+      input.value = sanitizedValue;
+    }
+    
+    this.searchTerm.set(sanitizedValue);
+  }
 
 filteredTickets = computed(() => {
 
@@ -315,6 +365,7 @@ private handleReserved(event: any) {
   // 🔹 modo manual
   if (this.selectedTickets.has(num)) {
     this.selectedTickets.delete(num);
+    this.selectedTicketsCount.set(this.selectedTickets.size);
     wasSelected = true;
   }
 
@@ -390,7 +441,39 @@ handleRandomSelection(numbers: number[]) {
     }
 
   });
+  this.selectedTicketsCount.set(this.selectedTickets.size);
 }
+
+handleRandomError(msg: string) {
+  this.notification.set(msg);
+  setTimeout(() => {
+    this.notification.set(null);
+  }, 4000);
+}
+
+  loadEnvelope(param: string) {
+    this.envelopesService.getEnvelopes().subscribe({
+      next: (envelopes) => {
+        const env = envelopes.find(e => e.slug === param)
+          ?? envelopes.find(e => String(e.id) === param);
+        if (env) {
+          this.selectedEnvelope.set(env);
+          this.selectedEnvelopeId.set(Number(env.id));
+          // Un enlace viejo por ID se muestra con su dirección por slug
+          if (env.slug && param !== env.slug) {
+            this.router.navigate(['/sobre', env.slug], { replaceUrl: true });
+          }
+        } else if (envelopes.length > 0) {
+          // Si el sobre no existe, lo enviamos al primer sobre disponible (por defecto)
+          // Usamos replaceUrl para que la dirección falsa no quede en su historial de navegación
+          this.router.navigate(['/sobre', envelopes[0].slug || envelopes[0].id], { replaceUrl: true });
+        } else {
+          // Si no hay ningún sobre en todo el sistema, lo enviamos al inicio
+          this.router.navigate(['/']);
+        }
+      }
+    });
+  }
 
 
 }
