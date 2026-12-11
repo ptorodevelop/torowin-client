@@ -32,13 +32,13 @@
   background: linear-gradient(135deg,#34d399,#10b981,#059669);
 }
 
-/* Tonos lo bastante oscuros para mantener legible el texto blanco de la tarjeta */
+/* Mismo patrón metálico del oro: oscuro → reflejo claro → medio → reflejo → oscuro */
 .bg-gradient-silver {
-  background: linear-gradient(135deg,#94a3b8,#64748b,#475569);
+  background: linear-gradient(135deg,#5a6578,#aeb8c6,#677387,#a3adbc,#465163);
 }
 
 .bg-gradient-bronze {
-  background: linear-gradient(135deg,#c98a4b,#a0522d,#7a3e1d);
+  background: linear-gradient(135deg,#8c5a2b,#f0c79a,#a0632f,#e9b98a,#7a4419);
 }
 
 .badge-limited {
