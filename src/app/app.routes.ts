@@ -23,6 +23,14 @@ export const routes: Routes = [
         .then(m => m.PaymentResultComponent)
   },
 
+  {
+    // Pago manual: instrucciones y subida del comprobante (después de 'pago/resultado').
+    path: 'pago/:reference',
+    loadComponent: () =>
+      import('./features/payment/pages/manual-payment/manual-payment')
+        .then(m => m.ManualPaymentComponent)
+  },
+
 
   {
     path: 'legal/:slug',

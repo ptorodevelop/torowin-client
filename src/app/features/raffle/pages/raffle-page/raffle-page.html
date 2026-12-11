@@ -55,7 +55,7 @@
   }
 
   @if (mode() === 'random') {
-  <app-random-generator [maxNumber]="allTickets().length" [initialCount]="minTickets()"
+  <app-random-generator [maxNumber]="maxTicketNumber()" [initialCount]="minTickets()"
     (numbersGenerated)="handleRandomSelection($event)"
     (onError)="handleRandomError($event)">
   </app-random-generator>
@@ -132,7 +132,7 @@
           @if (!isSelectionValid()) {
           <div class="text-left">
             <span class="text-xs text-amber-600 font-bold block uppercase mb-1">
-              Faltan {{ minTickets() - selectedTickets.size }} sobres
+              Faltan {{ minTickets() - selectedTickets.size }} {{ minTickets() - selectedTickets.size === 1 ? 'sobre' : 'sobres' }}
             </span>
             <span class="text-[10px] text-amber-500 font-medium italic">
               Mínimo: {{ minTickets() }}
@@ -141,6 +141,14 @@
           }
 
           <div class="text-right md:text-left">
+            @if (selectedEnvelope(); as env) {
+            <span class="text-[10px] font-black uppercase tracking-wider block mb-1 text-emerald-600">
+              {{ env.name }}
+              @if (+(env.discount_percent ?? 0) > 0) {
+              · {{ +(env.discount_percent ?? 0) | number:'1.0-0' }}% dto. · $ {{ +env.price | number:'1.0-0' }} c/u
+              }
+            </span>
+            }
             <span class="text-xs text-slate-500 block uppercase font-black mb-1">
               Total a Pagar
             </span>

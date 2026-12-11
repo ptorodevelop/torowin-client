@@ -32,6 +32,15 @@
   background: linear-gradient(135deg,#34d399,#10b981,#059669);
 }
 
+/* Tonos lo bastante oscuros para mantener legible el texto blanco de la tarjeta */
+.bg-gradient-silver {
+  background: linear-gradient(135deg,#94a3b8,#64748b,#475569);
+}
+
+.bg-gradient-bronze {
+  background: linear-gradient(135deg,#c98a4b,#a0522d,#7a3e1d);
+}
+
 .badge-limited {
   background: rgba(255,255,255,0.15);
   backdrop-filter: blur(10px);

@@ -36,6 +36,10 @@ export class RandomGeneratorComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    // maxNumber es el número más alto de la rifa (p. ej. 999 → 3 dígitos); puede llegar después de cargar las boletas.
+    if (changes['maxNumber']) {
+      this.digits = String(this.maxNumber).length;
+    }
     if (changes['initialCount'] && !changes['initialCount'].firstChange) {
       this.slotCount.set(this.initialCount);
       const current = this.slots();
@@ -166,8 +170,8 @@ export class RandomGeneratorComponent implements OnInit, OnChanges {
     const slot = this.slots().find(s => s.id === id);
     if (!slot) return;
 
-    const currentNumber = Number(slot.sequence[slot.sequence.length - 1]);
-    if (currentNumber === 0) {
+    // Sin girar, la secuencia solo tiene el marcador inicial; el 000 es un número válido de la rifa.
+    if (slot.sequence.length <= 1) {
       this.onError.emit('¡Gira la fortuna primero para obtener un número!');
       return; 
     }

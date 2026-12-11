@@ -68,11 +68,16 @@ export class EnvelopesPage implements OnInit {
 
 
   selectEnvelope(pack: Envelope) {
-    this.router.navigate(['/sobre', pack.id]);
+    this.router.navigate(['/sobre', pack.slug || pack.id]);
   }
 
   getTotalPrice(pack: Envelope): number {
-    return Number(pack.price) * pack.min_tickets;
+    // `price` ya viene con el descuento del sobre; se redondea al peso igual que el backend.
+    return Math.round(Number(pack.price) * pack.min_tickets);
+  }
+
+  getRegularTotal(pack: Envelope): number {
+    return Math.round(Number(pack.regular_price ?? pack.price) * pack.min_tickets);
   }
 
 
@@ -89,6 +94,12 @@ getGradientClass(color: string): string {
 
     case 'emerald':
       return 'bg-gradient-emerald';
+
+    case 'silver':
+      return 'bg-gradient-silver';
+
+    case 'bronze':
+      return 'bg-gradient-bronze';
 
     default:
       return 'bg-gradient-indigo';

@@ -43,6 +43,18 @@ export class RaffleService {
     );
   }
 
+  /** Pago manual: instrucciones y estado de la orden (por su referencia UUID). */
+  getManualPayment(reference: string): Observable<any> {
+    return this.http.get(`${this.api}/orders/${reference}/payment`);
+  }
+
+  uploadPaymentProof(reference: string, proof: Blob, fileName: string, paymentMethod: string | null): Observable<any> {
+    const body = new FormData();
+    body.append('proof', proof, fileName);
+    if (paymentMethod) body.append('payment_method', paymentMethod);
+    return this.http.post(`${this.api}/orders/${reference}/payment-proof`, body);
+  }
+
   getOrderStatus(orderId: number): Observable<any> {
     return this.http.get(
       `${this.api}/orders/${orderId}/status`
