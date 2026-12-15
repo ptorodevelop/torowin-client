@@ -10,6 +10,8 @@ import { join } from 'node:path';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+// No anunciar la tecnología del servidor en las respuestas.
+app.disable('x-powered-by');
 const angularApp = new AngularNodeAppEngine();
 
 /**
