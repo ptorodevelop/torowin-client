@@ -5,6 +5,7 @@ import { RaffleHeroComponent } from '../../components/raffle-hero/raffle-hero';
 import { EnvelopesService } from '../../../envelopes/services/envelopes-service';
 import { Envelope } from '../../../envelopes/models/envelope';
 import { RandomGeneratorComponent } from '../../components/random-generator/random-generator';
+import { LatestResultBannerComponent } from '../../../../shared/components/latest-result-banner/latest-result-banner';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RealtimeService } from '../../../../core/services/realtime.service';
@@ -13,7 +14,7 @@ import { ViewChild } from '@angular/core';
 @Component({
   selector: 'app-raffle-page',
    standalone: true,
-  imports: [CommonModule, RaffleHeroComponent, ReactiveFormsModule, RandomGeneratorComponent],
+  imports: [CommonModule, RaffleHeroComponent, ReactiveFormsModule, RandomGeneratorComponent, LatestResultBannerComponent],
   templateUrl: './raffle-page.html',
   styleUrls: ['./raffle-page.css']
 })

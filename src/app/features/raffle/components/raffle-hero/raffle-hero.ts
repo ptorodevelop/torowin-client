@@ -1,28 +1,13 @@
 import { Component, OnInit, inject, signal, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RaffleService } from '../../../../core/services/raffle.service';
-
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'septiembre', 'octubre', 'noviembre', 'diciembre'];
-
-/**
- * La API envía draw_at como "YYYY-MM-DD HH:mm:ss" en hora de Colombia, sin zona.
- * Se leen los números tal cual (sin new Date sobre la cadena) para que el resultado
- * no dependa de la zona horaria del servidor SSR ni del navegador del visitante.
- */
-function parseDrawAt(value?: string | null) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(value ?? '');
-  if (!m) return null;
-  const [year, month, day, hour, minute] = m.slice(1).map(Number);
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return { year, month, day, hour, minute, weekday };
-}
+import { DrawCountdownComponent } from '../../../../shared/components/draw-countdown/draw-countdown';
+import { MONTHS, WEEKDAYS, clockTime, parseColombiaDateTime as parseDrawAt } from '../../../../shared/utils/colombia-time';
 
 @Component({
   selector: 'app-raffle-hero',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DrawCountdownComponent],
   templateUrl: './raffle-hero.html',
   styleUrls: ['./raffle-hero.css']
 })
@@ -36,10 +21,7 @@ export class RaffleHeroComponent implements OnInit {
   drawLabel(value?: string | null): string {
     const d = parseDrawAt(value);
     if (!d) return value ?? '';
-    const hour12 = d.hour % 12 || 12;
-    const ampm = d.hour < 12 ? 'a. m.' : 'p. m.';
-    const time = `${hour12}:${String(d.minute).padStart(2, '0')} ${ampm}`;
-    const label = `${WEEKDAYS[d.weekday]} ${d.day} de ${MONTHS[d.month - 1]}, ${time}`;
+    const label = `${WEEKDAYS[d.weekday]} ${d.day} de ${MONTHS[d.month - 1]}, ${clockTime(d.hour, d.minute)}`;
     return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
