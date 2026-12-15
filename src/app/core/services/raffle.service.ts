@@ -1,7 +1,18 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { map } from 'rxjs';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+/** Último resultado que la tienda debe mostrar (lo decide cada campaña en el panel). */
+export interface LatestResult {
+  raffle_name: string;
+  lottery_name: string | null;
+  winning_number: string;
+  drawn_at: string;
+  has_winner: boolean;
+  winner_name: string | null;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -18,6 +29,12 @@ export class RaffleService {
     return this.http.get(
       `${this.api}/public/raffles/tickets`
     );
+  }
+
+  getLatestResult(): Observable<LatestResult | null> {
+    return this.http
+      .get<{ data: LatestResult | null }>(`${this.api}/public/raffles/latest-result`)
+      .pipe(map(res => res.data ?? null));
   }
 
   getActiveRaffle(): Observable<any> {

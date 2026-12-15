@@ -1,0 +1,25 @@
+@if (remaining(); as time) {
+  @if (time.finished) {
+    <div class="flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-800" role="status">
+      <span class="text-lg">🎲</span>
+      <p class="text-xs font-black uppercase tracking-wide">¡Llegó el sorteo! El resultado aparecerá aquí apenas lo publiquemos.</p>
+    </div>
+  } @else {
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-white" aria-live="off">
+      <p class="text-[10px] font-black uppercase tracking-widest text-slate-300">⏳ Faltan para el sorteo</p>
+      <div class="flex gap-2 tabular-nums" [attr.aria-label]="time.days + ' días, ' + time.hours + ' horas, ' + time.minutes + ' minutos'">
+        @for (unit of [
+          { value: time.days, label: time.days === 1 ? 'día' : 'días' },
+          { value: time.hours, label: 'horas' },
+          { value: time.minutes, label: 'min' },
+          { value: time.seconds, label: 'seg' }
+        ]; track unit.label) {
+          <div class="min-w-12 rounded-lg bg-white/10 px-2 py-1 text-center">
+            <p class="text-lg font-black leading-none">{{ twoDigits(unit.value) }}</p>
+            <p class="text-[9px] font-bold uppercase text-slate-300">{{ unit.label }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+}
