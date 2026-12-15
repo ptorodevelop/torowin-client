@@ -39,7 +39,12 @@ app.use((req, res, next) => {
 
 /** security.txt (RFC 9116): a quién reportar fallas de seguridad. */
 app.use('/.well-known', express.static(join(browserDistFolder, '.well-known'), { maxAge: '1d' }));
-const angularApp = new AngularNodeAppEngine();
+// nginx, en el mismo servidor, envía la IP del visitante y el protocolo. Sin
+// confiar en ellos, Angular no arma la página en el servidor (pasa a CSR).
+// X-Forwarded-Host no se incluye: el host lo valida security.allowedHosts.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: ['x-forwarded-for', 'x-forwarded-proto'],
+});
 
 /**
  * Example Express Rest API endpoints can be defined here.
