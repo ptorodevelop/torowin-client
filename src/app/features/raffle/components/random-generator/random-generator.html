@@ -82,6 +82,15 @@
       </button>
 
       <button
+        (click)="lockAll()"
+        [disabled]="!canLockAll()"
+        class="px-8 py-5 bg-yellow-500 text-slate-900 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-yellow-400 transition disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        <i class="fa-solid fa-lock mr-2"></i>
+        Fijar todos
+      </button>
+
+      <button
         (click)="resetLocks()"
         class="px-8 py-5 bg-slate-800/80 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-700 transition"
       >
@@ -91,7 +100,7 @@
     </div>
 
     <p class="text-[9px] text-slate-500 uppercase tracking-widest font-black opacity-60">
-      Toca un número para fijarlo 🔒
+      Toca un número para fijarlo 🔒 o usa "Fijar todos"
     </p>
 
   </div>
