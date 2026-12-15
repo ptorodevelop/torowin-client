@@ -10,6 +10,8 @@ export interface LatestResult {
   lottery_name: string | null;
   winning_number: string;
   drawn_at: string;
+  /** Cuándo jugó la lotería, "YYYY-MM-DD HH:mm:ss" en hora de Colombia. */
+  played_at: string;
   has_winner: boolean;
   winner_name: string | null;
 }

@@ -23,7 +23,7 @@
 
     <!-- Cuenta regresiva: cada campaña decide en el panel si se muestra -->
     @if (raffle()?.show_countdown && raffle()?.draw_at) {
-      <app-draw-countdown [drawAt]="raffle()!.draw_at" />
+      <app-draw-countdown class="block" [drawAt]="raffle()!.draw_at" />
     }
 
     <!-- TARJETA PRINCIPAL COMPACTA -->
