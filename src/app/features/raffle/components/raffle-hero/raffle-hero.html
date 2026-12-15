@@ -16,7 +16,7 @@
 
       <!-- Contador -->
       <div class="text-xs font-black bg-white/15 px-3 py-1.5 rounded-lg border border-white/20 tabular-nums">
-        {{ raffle()?.draw_at }}
+        {{ drawLabel(raffle()?.draw_at) }}
       </div>
 
     </div>
@@ -67,7 +67,7 @@
               Promoción
             </p>
             <p class="text-lg font-extrabold text-blue-600">
-              {{ raffle()?.draw_at | date:'mediumDate' }}
+              {{ drawShort(raffle()?.draw_at) }}
             </p>
           </div>
 
