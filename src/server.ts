@@ -12,6 +12,33 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 // No anunciar la tecnología del servidor en las respuestas.
 app.disable('x-powered-by');
+
+/**
+ * Content-Security-Policy en modo de solo aviso: no bloquea nada, solo informa
+ * en la consola del navegador lo que la política bloquearía. Cuando no aparezcan
+ * avisos, se cambia el nombre del encabezado a Content-Security-Policy.
+ */
+const API = 'https://api.sobrefortunadigital.com';
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' https://checkout.wompi.co",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  `img-src 'self' data: blob: ${API}`,
+  `connect-src 'self' ${API} wss://api.sobrefortunadigital.com`,
+  'frame-src https://checkout.wompi.co https://*.wompi.co',
+  "form-action 'self' https://checkout.wompi.co",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join('; ');
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy-Report-Only', CSP);
+  next();
+});
+
+/** security.txt (RFC 9116): a quién reportar fallas de seguridad. */
+app.use('/.well-known', express.static(join(browserDistFolder, '.well-known'), { maxAge: '1d' }));
 const angularApp = new AngularNodeAppEngine();
 
 /**
