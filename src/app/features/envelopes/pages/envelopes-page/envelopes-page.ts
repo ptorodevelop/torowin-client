@@ -4,10 +4,11 @@ import { EnvelopesService } from '../../services/envelopes-service';
 import { Envelope } from '../../models/envelope';
 import { Landing } from '../../models/landing';
 import { CommonModule } from '@angular/common';
+import { LatestResultBannerComponent } from '../../../../shared/components/latest-result-banner/latest-result-banner';
 
 @Component({
   selector: 'app-envelopes-page',
-   imports: [CommonModule],
+   imports: [CommonModule, LatestResultBannerComponent],
   templateUrl: './envelopes-page.html',
   styleUrl: './envelopes-page.css',
 })
