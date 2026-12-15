@@ -93,8 +93,17 @@ setRandomMode() {
         Validators.minLength(6),
         Validators.maxLength(12)
       ]
-    ]
+    ],
+
+    // Permiso expreso para avisos de nuevas campañas (Ley 1581): empieza sin marcar.
+    acceptsMarketing: [false]
   });
+
+  /** Datos del comprador como los espera la API. */
+  private buyerPayload() {
+    const { name, phone, email, document, acceptsMarketing } = this.form.getRawValue();
+    return { name, phone, email, document, accepts_marketing: acceptsMarketing === true };
+  }
 
   constructor(
   private readonly raffleService: RaffleService,
@@ -186,7 +195,7 @@ toggleTicket(ticket: any) {
       const payload: any = {
         reservation_token: reservationToken,
         envelope_id: this.selectedEnvelopeId(),
-        buyer: this.form.value
+        buyer: this.buyerPayload()
       };
 
       const partnerCode = localStorage.getItem('partner_code');
