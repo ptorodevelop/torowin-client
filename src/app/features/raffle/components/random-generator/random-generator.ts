@@ -185,6 +185,27 @@ export class RandomGeneratorComponent implements OnInit, OnChanges {
     this.emitSelected();
   }
 
+  /** Ya giró: la secuencia tiene más que el marcador inicial. */
+  private hasNumber(slot: { sequence: string[] }): boolean {
+    return slot.sequence.length > 1;
+  }
+
+  /** Hay números que ya salieron y todavía no están fijados. */
+  canLockAll(): boolean {
+    return this.slots().some(s => !s.locked && this.hasNumber(s));
+  }
+
+  /** Fija de una vez todos los números que salieron, para no tocarlos uno por uno. */
+  lockAll() {
+    if (!this.canLockAll()) {
+      this.onError.emit('¡Gira la fortuna primero para obtener tus números!');
+      return;
+    }
+
+    this.slots.set(this.slots().map(s => (this.hasNumber(s) ? { ...s, locked: true } : s)));
+    this.emitSelected();
+  }
+
   emitSelected() {
     const selected = this.slots()
       .filter(s => s.locked)
