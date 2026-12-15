@@ -31,6 +31,14 @@
             "outputMode": "server",
             "ssr": {
               "entry": "src/server.ts"
+            },
+            "security": {
+              "allowedHosts": [
+                "sobrefortunadigital.com",
+                "www.sobrefortunadigital.com",
+                "localhost",
+                "127.0.0.1"
+              ]
             }
           },
           "configurations": {
@@ -66,7 +74,9 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "allowedHosts": ["unchromed-lymphocytotic-edda.ngrok-free.dev"]
+            "allowedHosts": [
+              "unchromed-lymphocytotic-edda.ngrok-free.dev"
+            ]
           },
           "configurations": {
             "production": {
