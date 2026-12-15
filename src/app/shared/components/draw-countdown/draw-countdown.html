@@ -1,24 +1,78 @@
 @if (remaining(); as time) {
   @if (time.finished) {
-    <div class="flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-800" role="status">
-      <span class="text-lg">🎲</span>
-      <p class="text-xs font-black uppercase tracking-wide">¡Llegó el sorteo! El resultado aparecerá aquí apenas lo publiquemos.</p>
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-50 via-white to-orange-50 border border-amber-300 px-5 py-4 shadow-md shadow-amber-500/10" role="status">
+      <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400"></div>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 text-center sm:text-left">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-2xl shadow-sm">
+          🎲
+        </div>
+        <div>
+          <div class="flex items-center justify-center sm:justify-start gap-1.5">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-orange-600"></span>
+            </span>
+            <span class="text-[11px] font-black uppercase tracking-widest text-orange-600">
+              ¡Llegó el sorteo!
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
+            El resultado aparecerá aquí apenas lo publiquemos.
+          </p>
+        </div>
+      </div>
     </div>
   } @else {
-    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-400 to-orange-400 px-4 py-3 text-slate-900 shadow-md shadow-amber-200" aria-live="off">
-      <p class="text-[11px] font-black uppercase tracking-widest">⏳ Faltan para el sorteo</p>
-      <div class="flex gap-2 tabular-nums" [attr.aria-label]="time.days + ' días, ' + time.hours + ' horas, ' + time.minutes + ' minutos'">
-        @for (unit of [
-          { value: time.days, label: time.days === 1 ? 'día' : 'días' },
-          { value: time.hours, label: 'horas' },
-          { value: time.minutes, label: 'min' },
-          { value: time.seconds, label: 'seg' }
-        ]; track unit.label) {
-          <div class="min-w-12 rounded-lg bg-white px-2 py-1 text-center shadow-sm">
-            <p class="text-lg font-black leading-none text-orange-600">{{ twoDigits(unit.value) }}</p>
-            <p class="text-[9px] font-bold uppercase text-slate-500">{{ unit.label }}</p>
+    <div class="relative overflow-hidden rounded-2xl bg-white border border-amber-200/90 p-4 sm:px-6 sm:py-5 shadow-lg shadow-amber-500/10" aria-live="off">
+      <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400"></div>
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 text-center sm:text-left">
+          <div class="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 text-orange-600 border border-amber-200/60 shadow-inner">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
           </div>
-        }
+          <div>
+            <div class="flex items-center justify-center sm:justify-start gap-1.5">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
+              </span>
+              <span class="text-[10px] font-black uppercase tracking-widest text-orange-600">
+                Próximo Sorteo
+              </span>
+            </div>
+            <p class="text-sm sm:text-base font-extrabold text-slate-800 tracking-tight mt-0.5">
+              ⏳ Faltan para el sorteo
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 tabular-nums" [attr.aria-label]="time.days + ' días, ' + time.hours + ' horas, ' + time.minutes + ' minutos'">
+          @for (unit of [
+            { value: time.days, label: time.days === 1 ? 'día' : 'días', isSec: false },
+            { value: time.hours, label: 'horas', isSec: false },
+            { value: time.minutes, label: 'min', isSec: false },
+            { value: time.seconds, label: 'seg', isSec: true }
+          ]; track unit.label; let last = $last) {
+            <div
+              class="flex flex-col items-center justify-center min-w-[3.3rem] sm:min-w-[3.7rem] rounded-xl px-2 py-2"
+              [class]="unit.isSec
+                ? 'bg-gradient-to-b from-amber-500 to-orange-600 shadow-md shadow-orange-500/25'
+                : 'bg-slate-50 border border-slate-200/80 shadow-sm'"
+            >
+              <p class="text-xl sm:text-2xl font-black leading-none" [class]="unit.isSec ? 'text-white' : 'text-slate-800'">
+                {{ twoDigits(unit.value) }}
+              </p>
+              <p class="mt-1 text-[9px] font-extrabold uppercase tracking-wider" [class]="unit.isSec ? 'text-amber-100' : 'text-slate-400'">
+                {{ unit.label }}
+              </p>
+            </div>
+            @if (!last) {
+              <span class="text-amber-400 font-black text-lg select-none -mt-3" aria-hidden="true">:</span>
+            }
+          }
+        </div>
       </div>
     </div>
   }
