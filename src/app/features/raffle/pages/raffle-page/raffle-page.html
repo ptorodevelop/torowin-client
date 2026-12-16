@@ -172,22 +172,26 @@
   }
 
   @if (isModalOpen) {
-  <!-- Si la ventana no cabe (celulares, pantallas bajas) se desplaza; con my-auto queda centrada cuando sí cabe. -->
-  <div class="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex justify-center p-4 z-[100] overflow-y-auto overscroll-contain">
+  <!--
+    La ventana siempre cabe en la pantalla: título arriba y botón Confirmar abajo quedan fijos;
+    solo los campos del medio se desplazan si hace falta (celulares y pantallas bajas).
+  -->
+  <div class="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-[100]">
 
-    <div class="my-auto bg-white rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-8 md:p-10 max-w-lg w-full shadow-2xl relative overflow-hidden">
+    <div class="bg-white rounded-[2rem] sm:rounded-[2.5rem] max-w-lg w-full shadow-2xl relative overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)]"
+      role="dialog" aria-modal="true" aria-labelledby="checkout-title">
 
       <!-- barra superior -->
       <div class="absolute top-0 left-0 w-full h-2 bg-blue-600"></div>
 
       <!-- cerrar -->
-      <button (click)="closeModal()" class="absolute top-6 right-6 sm:top-8 sm:right-8 text-slate-400 hover:text-slate-600" aria-label="Cerrar">
+      <button type="button" (click)="closeModal()" class="absolute top-5 right-5 sm:top-6 sm:right-6 text-slate-400 hover:text-slate-600 z-10" aria-label="Cerrar">
         ✕
       </button>
 
-      <!-- título -->
-      <div class="mb-6">
-        <h2 class="text-3xl font-black text-slate-900 mb-2">
+      <!-- título (fijo) -->
+      <div class="shrink-0 px-6 sm:px-8 pt-7 sm:pt-8 pb-3">
+        <h2 id="checkout-title" class="text-2xl sm:text-3xl font-black text-slate-900 mb-1">
           Finalizar Reserva
         </h2>
         <p class="text-sm text-slate-500 italic">
@@ -196,119 +200,127 @@
       </div>
 
       <!-- FORMULARIO REAL -->
-      <form [formGroup]="form" (ngSubmit)="handleCheckout($event)" class="space-y-4">
+      <form [formGroup]="form" (ngSubmit)="handleCheckout($event)" class="flex flex-col min-h-0 flex-1">
 
-        <!-- nombre -->
-        <div class="space-y-1.5">
-          <label class="text-[10px] font-black text-slate-500 uppercase">
-            Nombre Completo
-          </label>
-          <input type="text" formControlName="name"
-            class="w-full bg-slate-50 rounded-2xl px-5 py-3.5 text-sm font-semibold outline-none"
-            [class.border-red-500]="isInvalid('name')" />
+        <!-- campos (se desplazan si no caben) -->
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 sm:px-8 py-2 space-y-3">
 
-          @if (isInvalid('name')) {
-          <p class="text-red-500 text-xs font-semibold mt-1">
-            @if (hasError('name','required')) { El nombre es obligatorio. }
-            @if (hasError('name','minlength')) { Debe tener al menos 3 caracteres. }
-            @if (hasError('name','pattern')) { Solo letras y espacios. }
-          </p>
-          }
-        </div>
-
-        <div class="space-y-1.5">
-          <label class="text-[10px] font-black text-slate-500 uppercase">
-            Documento de Identidad
-          </label>
-
-          <input type="text" formControlName="document"
-            class="w-full bg-slate-50 rounded-2xl px-5 py-3.5 text-sm font-semibold outline-none"
-            [class.border-red-500]="isInvalid('document')" />
-
-          @if (isInvalid('document')) {
-          <p class="text-red-500 text-xs">
-            @if (hasError('document','required')) { El documento es obligatorio. }
-            @if (hasError('document','pattern')) { Solo se permiten números. }
-            @if (hasError('document','minlength')) { Debe tener al menos 6 dígitos. }
-            @if (hasError('document','maxlength')) { Máximo 12 dígitos. }
-          </p>
-          }
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-          <!-- whatsapp -->
+          <!-- nombre -->
           <div class="space-y-1.5">
             <label class="text-[10px] font-black text-slate-500 uppercase">
-              WhatsApp
+              Nombre Completo
             </label>
-            <input type="tel" formControlName="phone"
-              class="w-full bg-slate-50 rounded-2xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
-            @if (isInvalid('phone')) {
-            <p class="text-red-500 text-xs">
-              @if (hasError('phone','required')) { El teléfono es obligatorio. }
-              @if (hasError('phone','pattern')) { Número colombiano inválido. }
+            <input type="text" formControlName="name"
+              class="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold outline-none"
+              [class.border-red-500]="isInvalid('name')" />
+
+            @if (isInvalid('name')) {
+            <p class="text-red-500 text-xs font-semibold mt-1">
+              @if (hasError('name','required')) { El nombre es obligatorio. }
+              @if (hasError('name','minlength')) { Debe tener al menos 3 caracteres. }
+              @if (hasError('name','pattern')) { Solo letras y espacios. }
             </p>
             }
           </div>
 
-          <!-- email -->
           <div class="space-y-1.5">
             <label class="text-[10px] font-black text-slate-500 uppercase">
-              Correo Electrónico
+              Documento de Identidad
             </label>
-            <input type="email" formControlName="email"
-              class="w-full bg-slate-50 rounded-2xl px-5 py-3.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
-            @if (isInvalid('email')) {
+
+            <input type="text" formControlName="document"
+              class="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold outline-none"
+              [class.border-red-500]="isInvalid('document')" />
+
+            @if (isInvalid('document')) {
             <p class="text-red-500 text-xs">
-              @if (hasError('email','required')) { El correo es obligatorio. }
-              @if (hasError('email','email')) { Correo inválido. }
+              @if (hasError('document','required')) { El documento es obligatorio. }
+              @if (hasError('document','pattern')) { Solo se permiten números. }
+              @if (hasError('document','minlength')) { Debe tener al menos 6 dígitos. }
+              @if (hasError('document','maxlength')) { Máximo 12 dígitos. }
             </p>
             }
           </div>
 
-        </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-        <!-- permiso para avisos de nuevas campañas -->
-        <label class="flex items-start gap-3 cursor-pointer select-none">
-          <input type="checkbox" formControlName="acceptsMarketing"
-            class="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 accent-blue-600" />
-          <span class="text-xs text-slate-600 leading-snug">
-            Acepto recibir por WhatsApp avisos de nuevas promociones de Sobre de Fortuna Digital.
-            Puedo dejar de recibirlos cuando quiera respondiendo <strong>NO</strong>.
-          </span>
-        </label>
-
-        <!-- RESUMEN -->
-        <div class="bg-blue-50 p-6 rounded-3xl border border-blue-100 mt-2">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-xs font-black text-blue-800 uppercase">
-              Resumen
-            </span>
-            <span class="text-xs font-black text-blue-600 bg-white px-2 py-1 rounded-md">
-              {{ selectedTickets.size }} Sobres
-            </span>
-          </div>
-
-          <div class="flex justify-between items-end">
-            <div>
-              <p class="text-[10px] text-blue-400 font-bold uppercase mb-1">
-                Total COP
+            <!-- whatsapp -->
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 uppercase">
+                WhatsApp
+              </label>
+              <input type="tel" formControlName="phone"
+                class="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
+              @if (isInvalid('phone')) {
+              <p class="text-red-500 text-xs">
+                @if (hasError('phone','required')) { El teléfono es obligatorio. }
+                @if (hasError('phone','pattern')) { Número colombiano inválido. }
               </p>
-              <span class="text-3xl font-black text-blue-900">
-                $ {{ totalPrice | number }}
+              }
+            </div>
+
+            <!-- email -->
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 uppercase">
+                Correo Electrónico
+              </label>
+              <input type="email" formControlName="email"
+                class="w-full bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
+              @if (isInvalid('email')) {
+              <p class="text-red-500 text-xs">
+                @if (hasError('email','required')) { El correo es obligatorio. }
+                @if (hasError('email','email')) { Correo inválido. }
+              </p>
+              }
+            </div>
+
+          </div>
+
+          <!-- permiso para avisos de nuevas campañas -->
+          <label class="flex items-start gap-3 cursor-pointer select-none">
+            <input type="checkbox" formControlName="acceptsMarketing"
+              class="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 accent-blue-600" />
+            <span class="text-xs text-slate-600 leading-snug">
+              Acepto recibir por WhatsApp avisos de nuevas promociones de Sobre de Fortuna Digital.
+              Puedo dejar de recibirlos cuando quiera respondiendo <strong>NO</strong>.
+            </span>
+          </label>
+
+
+          <!-- RESUMEN -->
+          <div class="bg-blue-50 px-5 py-4 rounded-2xl border border-blue-100">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-black text-blue-800 uppercase">
+                Resumen
+              </span>
+              <span class="text-xs font-black text-blue-600 bg-white px-2 py-1 rounded-md">
+                {{ selectedTickets.size }} Sobres
               </span>
             </div>
+
+            <div class="flex justify-between items-end">
+              <div>
+                <p class="text-[10px] text-blue-400 font-bold uppercase mb-1">
+                  Total COP
+                </p>
+                <span class="text-2xl font-black text-blue-900">
+                  $ {{ totalPrice | number }}
+                </span>
+              </div>
+            </div>
           </div>
+
         </div>
 
-        <!-- botón -->
-        <button type="submit" [disabled]="isProcessing" [ngClass]="{
-          'opacity-50 cursor-not-allowed': isProcessing
-        }" class="w-full bg-slate-900 text-white py-5 rounded-[2rem] font-black hover:bg-black transition-all">
-          <span *ngIf="!isProcessing">CONFIRMAR DATOS</span>
-          <span *ngIf="isProcessing">PROCESANDO...</span>
-        </button>
+        <!-- botón (fijo abajo, siempre visible) -->
+        <div class="shrink-0 px-6 sm:px-8 pt-3 pb-6 sm:pb-8 border-t border-slate-100 bg-white">
+          <button type="submit" [disabled]="isProcessing" [ngClass]="{
+            'opacity-50 cursor-not-allowed': isProcessing
+          }" class="w-full bg-slate-900 text-white py-4 rounded-[2rem] font-black hover:bg-black transition-all">
+            <span *ngIf="!isProcessing">CONFIRMAR DATOS</span>
+            <span *ngIf="isProcessing">PROCESANDO...</span>
+          </button>
+        </div>
 
       </form>
     </div>
