@@ -144,6 +144,7 @@ toggleTicket(ticket: any) {
     next: (res: any) => {
       this.tickets.set(res.data.tickets);
       this.allTickets.set(res.data.tickets);
+      this.dropUnavailableFromSelection();
       this.ticketPrice = res.data.ticket_price;
 
       const incomingRaffleId = res.data.raffleId;
@@ -191,6 +192,11 @@ toggleTicket(ticket: any) {
   this.raffleService.reserveTickets(this.raffleId, numbers).subscribe({
 
     next: (reserveRes: any) => {
+      if (!reserveRes?.status || !reserveRes?.data?.reservation_token) {
+        this.handleReserveConflict(reserveRes);
+        return;
+      }
+
       const reservationToken = reserveRes.data.reservation_token;
       
       const payload: any = {
@@ -292,14 +298,7 @@ toggleTicket(ticket: any) {
 
     error: (err) => {
       console.error('Error reservando tickets', err);
-      if (err?.error?.data?.numbers) {
-        alert('Algunos números ya no están disponibles: ' + err.error.data.numbers);
-      } else {
-        alert('No se pudieron reservar los números.');
-      }
-
-      this.loadTickets();
-      this.isProcessing = false;
+      this.handleReserveConflict(err?.error);
     }
 
   });
@@ -351,6 +350,52 @@ filteredTickets = computed(() => {
 setFilter(status: 'all' | 'available' | 'occupied') {
   this.filterStatus.set(status);
    this.searchTerm.set('');
+}
+
+/** Quita de la selección los números que ya no están libres y deja el contador al día. */
+private removeFromSelection(numbers: number[]) {
+  numbers.forEach(num => this.selectedTickets.delete(num));
+  this.selectedTicketsCount.set(this.selectedTickets.size);
+  if (this.mode() === 'random' && this.randomComponent) {
+    this.randomComponent.handleExternalReserved(numbers);
+  }
+}
+
+private dropUnavailableFromSelection() {
+  const available = new Set(
+    this.allTickets().filter(t => t.status === 'available').map(t => Number(t.number))
+  );
+  const taken = Array.from(this.selectedTickets.keys()).filter(num => !available.has(num));
+  if (taken.length > 0) {
+    this.removeFromSelection(taken);
+  }
+}
+
+/** Alguien apartó primero uno de los números: se quitan, se avisa cuáles y cuántos faltan. */
+private handleReserveConflict(res: any) {
+  const taken = String(res?.data?.numbers ?? '')
+    .split(/[^0-9]+/)
+    .filter(Boolean)
+    .map(Number);
+
+  if (taken.length > 0) {
+    this.removeFromSelection(taken);
+    this.isModalOpen = false;
+    const missing = this.minTickets() - this.selectedTickets.size;
+    const list = taken.join(', ');
+    this.notification.set(
+      (taken.length === 1
+        ? `El número ${list} lo apartó otra persona y lo quitamos de tu selección.`
+        : `Los números ${list} los apartaron otras personas y los quitamos de tu selección.`)
+      + (missing > 0 ? ` Elige ${missing} más para completar tu pack.` : '')
+    );
+    setTimeout(() => this.notification.set(null), 10000);
+  } else {
+    alert(res?.message || 'No se pudieron reservar los números.');
+  }
+
+  this.loadTickets();
+  this.isProcessing = false;
 }
 
 private handleReserved(event: any) {
