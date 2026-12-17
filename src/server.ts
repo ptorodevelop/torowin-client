@@ -6,6 +6,8 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { environment } from './environments/environment';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -14,28 +16,38 @@ const app = express();
 app.disable('x-powered-by');
 
 /**
- * Content-Security-Policy en modo de solo aviso: no bloquea nada, solo informa
- * en la consola del navegador lo que la política bloquearía. Cuando no aparezcan
- * avisos, se cambia el nombre del encabezado a Content-Security-Policy.
+ * Content-Security-Policy: el navegador solo ejecuta nuestros scripts.
+ * Los scripts en línea que arma Angular (repetir clics mientras carga la página) llevan un
+ * nonce aleatorio por respuesta; el hash permite el onload="this.media='all'" de los estilos.
+ * En producción (node server.mjs) bloquea; con ng serve solo avisa, para no romper el desarrollo.
  */
-const API = 'https://api.sobrefortunadigital.com';
-const CSP = [
+const ENFORCE = isMainModule(import.meta.url) || !!process.env['pm_id'];
+/** Orígenes del API y del tiempo real según el entorno del build (prod o tu máquina). */
+const originOf = (url: string | undefined) => { try { return url ? new URL(url).origin : ''; } catch { return ''; } };
+const API = originOf(environment.apiUrl) || 'https://api.sobrefortunadigital.com';
+const WS_HOST = environment.reverb?.wsHost
+  ? `${environment.reverb.forceTLS ? 'wss' : 'ws'}://${environment.reverb.wsHost}:${environment.reverb.forceTLS ? environment.reverb.wssPort : environment.reverb.wsPort}`
+  : 'wss://api.sobrefortunadigital.com';
+const CONNECT = [...new Set([API, WS_HOST, WS_HOST.replace(/:(443|80)$/, ''), originOf(environment.wsUrl)].filter(Boolean))].join(' ');
+const cspFor = (nonce: string) => [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' https://checkout.wompi.co",
+  `script-src 'self' 'nonce-${nonce}' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' https://checkout.wompi.co`,
   "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
   "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com",
   `img-src 'self' data: blob: ${API}`,
-  `connect-src 'self' ${API} wss://api.sobrefortunadigital.com`,
+  `connect-src 'self' ${CONNECT}`,
   'frame-src https://checkout.wompi.co https://*.wompi.co',
   "form-action 'self' https://checkout.wompi.co",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "object-src 'none'",
 ].join('; ');
-app.use((req, res, next) => {
-  res.setHeader('Content-Security-Policy-Report-Only', CSP);
-  next();
-});
+const CSP_HEADER = ENFORCE ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
+
+/** Pone el nonce en los <script> en línea que generó Angular. Solo toca HTML nuestro, nunca datos del usuario. */
+function withNonce(html: string, nonce: string): string {
+  return html.replace(/<script(?![^>]*\bnonce=)(?![^>]*\bsrc=)/g, `<script nonce="${nonce}"`);
+}
 
 /** security.txt (RFC 9116): a quién reportar fallas de seguridad. */
 app.use('/.well-known', express.static(join(browserDistFolder, '.well-known'), { maxAge: '1d' }));
@@ -73,11 +85,21 @@ app.use(
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
+  const nonce = randomBytes(16).toString('base64');
+  res.setHeader(CSP_HEADER, cspFor(nonce));
+
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then(async (response) => {
+      if (!response) return next();
+      if (!(response.headers.get('content-type') ?? '').includes('text/html')) {
+        return writeResponseToNodeResponse(response, res);
+      }
+      const headers = new Headers(response.headers);
+      headers.delete('content-length');
+      const html = withNonce(await response.text(), nonce);
+      return writeResponseToNodeResponse(new Response(html, { status: response.status, statusText: response.statusText, headers }), res);
+    })
     .catch(next);
 });
 
